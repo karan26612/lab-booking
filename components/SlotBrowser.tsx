@@ -97,7 +97,7 @@ export default function SlotBrowser() {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
           {slots.map((s) => (
-            <div key={s.id} className="border rounded-lg p-4 space-y-2">
+            <div key={s.id} className="bg-white border rounded-lg p-4 space-y-2 shadow-sm">
               <p className="font-semibold">{s.lab}</p>
               <p className="text-sm">
                 {t(s.startTime)} – {t(s.endTime)}

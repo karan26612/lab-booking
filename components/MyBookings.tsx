@@ -2,13 +2,15 @@
 import { useCallback, useEffect, useState } from "react";
 
 type Booking = {
-  id: number; purpose: string | null;
+  id: number;
+  purpose: string | null;
   slot: { id: number; lab: string; startTime: string; endTime: string };
   user: { name: string; email: string };
 };
 type Slot = { id: number; lab: string; startTime: string; booked: boolean };
 
-const fmt = (d: string) => new Date(d).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+const fmt = (d: string) =>
+  new Date(d).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 
 export default function MyBookings() {
   const [bookings, setBookings] = useState<Booking[]>([]);
@@ -25,7 +27,9 @@ export default function MyBookings() {
     setLoading(false);
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    load();
+  }, [load]);
 
   async function cancel(id: number) {
     if (!confirm("Cancel this booking?")) return;
@@ -43,35 +47,71 @@ export default function MyBookings() {
     });
     const data = await res.json().catch(() => ({}));
     setMsg(res.ok ? "Booking updated" : data.error || "Failed");
-    setEditing(null); setNewSlot("");
+    setEditing(null);
+    setNewSlot("");
     load();
   }
 
   if (loading) return <p className="mt-6">Loading...</p>;
-  if (bookings.length === 0) return <p className="mt-6 text-gray-500">No bookings yet.</p>;
+  if (bookings.length === 0)
+    return <p className="mt-6 text-gray-500">No bookings yet.</p>;
 
   return (
     <section className="mt-6 space-y-3">
       {msg && <p className="text-sm font-medium">{msg}</p>}
       {bookings.map((b) => (
-        <div key={b.id} className="border rounded-lg p-4 space-y-2">
+        <div
+          key={b.id}
+          className="bg-white border rounded-lg p-4 space-y-2 shadow-sm"
+        >
           <p className="font-semibold">{b.slot.lab}</p>
-          <p className="text-sm">{fmt(b.slot.startTime)} → {fmt(b.slot.endTime)}</p>
-          {b.purpose && <p className="text-sm text-gray-500">Purpose: {b.purpose}</p>}
+          <p className="text-sm">
+            {fmt(b.slot.startTime)} → {fmt(b.slot.endTime)}
+          </p>
+          {b.purpose && (
+            <p className="text-sm text-gray-500">Purpose: {b.purpose}</p>
+          )}
           {editing === b.id ? (
             <div className="flex flex-wrap gap-2">
-              <select value={newSlot} onChange={(e) => setNewSlot(e.target.value)}
-                className="border rounded px-2 py-1 text-black bg-white">
+              <select
+                value={newSlot}
+                onChange={(e) => setNewSlot(e.target.value)}
+                className="border rounded px-2 py-1 text-black bg-white"
+              >
                 <option value="">Choose a free slot</option>
-                {free.map((s) => <option key={s.id} value={s.id}>{s.lab} – {fmt(s.startTime)}</option>)}
+                {free.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.lab} – {fmt(s.startTime)}
+                  </option>
+                ))}
               </select>
-              <button onClick={() => reschedule(b.id)} className="bg-blue-600 text-white px-3 py-1 rounded">Save</button>
-              <button onClick={() => setEditing(null)} className="border px-3 py-1 rounded">Close</button>
+              <button
+                onClick={() => reschedule(b.id)}
+                className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded"
+              >
+                Save
+              </button>
+              <button
+                onClick={() => setEditing(null)}
+                className="border px-3 py-1 rounded"
+              >
+                Close
+              </button>
             </div>
           ) : (
             <div className="flex gap-2">
-              <button onClick={() => setEditing(b.id)} className="border px-3 py-1 rounded">Reschedule</button>
-              <button onClick={() => cancel(b.id)} className="bg-red-600 text-white px-3 py-1 rounded">Cancel</button>
+              <button
+                onClick={() => setEditing(b.id)}
+                className="border px-3 py-1 rounded hover:bg-gray-50"
+              >
+                Reschedule
+              </button>
+              <button
+                onClick={() => cancel(b.id)}
+                className="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded"
+              >
+                Cancel
+              </button>
             </div>
           )}
         </div>
