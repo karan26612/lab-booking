@@ -3,10 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "prisma generate && next build",
-    "start": "next start",
-    "lint": "eslint"
+    "dev": "next dev --webpack",
+  "build": "prisma generate && next build --webpack",
+  "start": "next start",
+  "lint": "eslint"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
