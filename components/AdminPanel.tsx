@@ -97,19 +97,20 @@ export default function AdminPanel() {
   }
 
   async function delSlot(s: Slot) {
-    const b = bookings.find(
-      (x) =>
-        x.slot.lab === s.lab &&
-        new Date(x.slot.startTime).getTime() === new Date(s.startTime).getTime()
-    );
-    const question = b
-      ? `This slot is booked by ${b.user.name} (${b.user.email}). Deleting it will also cancel that booking. Delete anyway?`
-      : "Delete this slot?";
-    if (!confirm(question)) return;
-    await fetch(`/api/slots/${s.id}`, { method: "DELETE" });
-    setMsg("Slot deleted");
-    load();
-  }
+  const b = bookings.find(
+    (x) =>
+      x.slot.lab === s.lab &&
+      new Date(x.slot.startTime).getTime() === new Date(s.startTime).getTime()
+  );
+  const question = b
+    ? `This slot is booked by ${b.user.name} (${b.user.email}). Deleting it will also cancel that booking. Delete anyway?`
+    : "Delete this slot?";
+  if (!confirm(question)) return;
+  const res = await fetch(`/api/slots/${s.id}`, { method: "DELETE" });
+  const data = await res.json().catch(() => ({}));
+  setMsg(res.ok ? "Slot deleted" : data.error || "Delete failed");
+  load();
+}
 
   async function cancelBooking(id: number) {
     if (!confirm("Cancel this booking?")) return;
