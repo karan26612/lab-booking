@@ -13,7 +13,6 @@ type Slot = {
 const t = (d: string) =>
   new Date(d).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 
-// Always returns YYYY-MM-DD in the user's local time zone
 function todayString() {
   const d = new Date();
   const m = String(d.getMonth() + 1).padStart(2, "0");
@@ -25,7 +24,7 @@ export default function SlotBrowser() {
   const [date, setDate] = useState(todayString());
   const [slots, setSlots] = useState<Slot[]>([]);
   const [purpose, setPurpose] = useState("");
-  const [msg, setMsg] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
@@ -58,60 +57,94 @@ export default function SlotBrowser() {
   }, [load]);
 
   async function book(slotId: number) {
-    setMsg("");
+    setMsg(null);
     const res = await fetch("/api/bookings", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ slotId, purpose }),
     });
     const data = await res.json().catch(() => ({}));
-    setMsg(res.ok ? "Booked successfully!" : data.error || "Failed");
+    setMsg({
+      ok: res.ok,
+      text: res.ok ? "Booked successfully!" : data.error || "Failed",
+    });
     load();
   }
 
+  const input =
+    "rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-gray-900 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100";
+
   return (
-    <section className="mt-6 space-y-4">
-      <div className="flex flex-wrap gap-3">
+    <section className="space-y-5">
+      <div className="flex flex-wrap gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/5">
         <input
           type="date"
           value={date}
           onChange={(e) => setDate(e.target.value)}
-          className="border rounded px-3 py-2 text-black bg-white"
+          className={input}
         />
         <input
           placeholder="Purpose (optional)"
           value={purpose}
           onChange={(e) => setPurpose(e.target.value)}
-          className="border rounded px-3 py-2 text-black bg-white flex-1 min-w-48"
+          className={`${input} min-w-48 flex-1`}
         />
       </div>
 
-      {msg && <p className="text-sm font-medium">{msg}</p>}
+      {msg && (
+        <p
+          className={`rounded-xl px-4 py-2 text-sm font-medium ring-1 ${
+            msg.ok
+              ? "bg-green-50 text-green-700 ring-green-100"
+              : "bg-red-50 text-red-600 ring-red-100"
+          }`}
+        >
+          {msg.text}
+        </p>
+      )}
 
       {!date ? (
         <p className="text-gray-500">Pick a date to see slots.</p>
       ) : loading ? (
-        <p>Loading slots...</p>
+        <p className="text-gray-500">Loading slots...</p>
       ) : slots.length === 0 ? (
-        <p className="text-gray-500">No slots on this date.</p>
+        <div className="rounded-2xl border-2 border-dashed border-indigo-200 bg-white/60 p-10 text-center text-gray-500">
+          <p className="text-3xl">📭</p>
+          <p className="mt-2 font-medium">No slots on this date</p>
+          <p className="text-sm">Try another date or ask the admin to add slots.</p>
+        </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {slots.map((s) => (
-            <div key={s.id} className="bg-white border rounded-lg p-4 space-y-2 shadow-sm">
-              <p className="font-semibold">{s.lab}</p>
-              <p className="text-sm">
-                {t(s.startTime)} – {t(s.endTime)}
+            <div
+              key={s.id}
+              className="space-y-3 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5 transition hover:-translate-y-0.5 hover:shadow-md"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <p className="font-bold text-gray-900">🔬 {s.lab}</p>
+                {s.mine ? (
+                  <span className="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-700">
+                    Yours
+                  </span>
+                ) : s.booked ? (
+                  <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-600">
+                    Booked
+                  </span>
+                ) : (
+                  <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                    Available
+                  </span>
+                )}
+              </div>
+              <p className="text-sm text-gray-600">
+                🕒 {t(s.startTime)} – {t(s.endTime)}
               </p>
-              {s.mine ? (
-                <p className="text-green-600 text-sm">Booked by you</p>
-              ) : s.booked ? (
-                <p className="text-red-500 text-sm">Booked</p>
-              ) : (
+              {!s.booked && !s.mine && (
                 <button
                   onClick={() => book(s.id)}
-                  className="bg-blue-600 text-white px-3 py-1 rounded"
+                  className="w-full rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 py-2 text-sm font-semibold text-white shadow shadow-indigo-200 transition hover:opacity-90"
                 >
-                  Book
+                  Book this slot
                 </button>
               )}
             </div>

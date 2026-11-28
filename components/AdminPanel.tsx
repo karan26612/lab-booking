@@ -18,7 +18,6 @@ type Booking = {
 const fmt = (d: string) =>
   new Date(d).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 
-// ISO string -> value for <input type="datetime-local"> in local time
 const toInput = (d: string) => {
   const x = new Date(d);
   const p = (n: number) => String(n).padStart(2, "0");
@@ -55,8 +54,7 @@ export default function AdminPanel() {
     if (!form.lab || !form.start || !form.end) return setMsg("Fill all fields");
     const start = new Date(form.start);
     const end = new Date(form.end);
-    if (isNaN(start.getTime()) || isNaN(end.getTime()))
-      return setMsg("Invalid date");
+    if (isNaN(start.getTime()) || isNaN(end.getTime())) return setMsg("Invalid date");
     const res = await fetch("/api/slots", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -112,17 +110,16 @@ export default function AdminPanel() {
     load();
   }
 
-  const inp = "border rounded px-3 py-2 text-black bg-white";
+  const inp =
+    "rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100";
+  const card = "rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5";
   const row =
-    "bg-white border rounded p-3 flex flex-wrap items-center justify-between gap-2 shadow-sm";
+    "flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white p-3 shadow-sm ring-1 ring-black/5";
 
   return (
-    <div className="mt-6 space-y-8">
-      <form
-        onSubmit={addSlot}
-        className="bg-white border rounded-lg p-4 space-y-3 shadow-sm"
-      >
-        <h2 className="font-semibold">Add a slot</h2>
+    <div className="space-y-8">
+      <form onSubmit={addSlot} className={`${card} space-y-3`}>
+        <h2 className="font-bold text-gray-900">➕ Add a slot</h2>
         <div className="flex flex-wrap gap-3">
           <input
             className={inp}
@@ -142,16 +139,22 @@ export default function AdminPanel() {
             value={form.end}
             onChange={(e) => setForm({ ...form, end: e.target.value })}
           />
-          <button className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded">
-            Add
+          <button className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-2 text-sm font-semibold text-white hover:opacity-90">
+            Add slot
           </button>
         </div>
       </form>
 
-      {msg && <p className="text-sm font-medium">{msg}</p>}
+      {msg && (
+        <p className="rounded-xl bg-indigo-50 px-4 py-2 text-sm font-medium text-indigo-700 ring-1 ring-indigo-100">
+          {msg}
+        </p>
+      )}
 
       <section>
-        <h2 className="font-semibold mb-2">All slots ({slots.length})</h2>
+        <h2 className="mb-3 font-bold text-gray-900">
+          🔬 All slots <span className="text-gray-400">({slots.length})</span>
+        </h2>
         <div className="space-y-2">
           {slots.length === 0 && <p className="text-gray-500">No slots yet.</p>}
           {slots.map((s) =>
@@ -176,16 +179,16 @@ export default function AdminPanel() {
                     onChange={(e) => setEdit({ ...edit, end: e.target.value })}
                   />
                 </div>
-                <span className="flex gap-3">
+                <span className="flex gap-2">
                   <button
                     onClick={() => saveEdit(s.id)}
-                    className="bg-blue-600 text-white px-3 py-1 rounded"
+                    className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white"
                   >
                     Save
                   </button>
                   <button
                     onClick={() => setEditId(null)}
-                    className="border px-3 py-1 rounded"
+                    className="rounded-lg border border-gray-200 px-3 py-1.5 text-sm"
                   >
                     Close
                   </button>
@@ -193,22 +196,26 @@ export default function AdminPanel() {
               </div>
             ) : (
               <div key={s.id} className={row}>
-                <span>
-                  {s.lab} · {fmt(s.startTime)} → {fmt(s.endTime)} ·{" "}
-                  <span className={s.booked ? "text-red-500" : "text-green-600"}>
+                <span className="text-sm text-gray-700">
+                  <b>{s.lab}</b> · {fmt(s.startTime)} → {fmt(s.endTime)}{" "}
+                  <span
+                    className={`ml-1 rounded-full px-2 py-0.5 text-xs font-semibold ${
+                      s.booked ? "bg-red-100 text-red-600" : "bg-emerald-100 text-emerald-700"
+                    }`}
+                  >
                     {s.booked ? "Booked" : "Free"}
                   </span>
                 </span>
-                <span className="flex gap-3">
+                <span className="flex gap-2">
                   <button
                     onClick={() => startEdit(s)}
-                    className="text-blue-600 underline"
+                    className="rounded-lg bg-indigo-50 px-3 py-1 text-sm font-medium text-indigo-700 hover:bg-indigo-100"
                   >
                     Edit
                   </button>
                   <button
                     onClick={() => delSlot(s.id)}
-                    className="text-red-600 underline"
+                    className="rounded-lg bg-red-50 px-3 py-1 text-sm font-medium text-red-600 hover:bg-red-100"
                   >
                     Delete
                   </button>
@@ -220,21 +227,20 @@ export default function AdminPanel() {
       </section>
 
       <section>
-        <h2 className="font-semibold mb-2">All bookings ({bookings.length})</h2>
+        <h2 className="mb-3 font-bold text-gray-900">
+          📋 All bookings <span className="text-gray-400">({bookings.length})</span>
+        </h2>
         <div className="space-y-2">
-          {bookings.length === 0 && (
-            <p className="text-gray-500">No bookings yet.</p>
-          )}
+          {bookings.length === 0 && <p className="text-gray-500">No bookings yet.</p>}
           {bookings.map((b) => (
             <div key={b.id} className={row}>
-              <span>
-                {b.slot.lab} · {fmt(b.slot.startTime)} · {b.user.name} (
-                {b.user.email})
-                {b.purpose ? ` · ${b.purpose}` : ""}
+              <span className="text-sm text-gray-700">
+                <b>{b.slot.lab}</b> · {fmt(b.slot.startTime)} · {b.user.name} (
+                {b.user.email}){b.purpose ? ` · ${b.purpose}` : ""}
               </span>
               <button
                 onClick={() => cancelBooking(b.id)}
-                className="text-red-600 underline"
+                className="rounded-lg bg-red-50 px-3 py-1 text-sm font-medium text-red-600 hover:bg-red-100"
               >
                 Cancel
               </button>

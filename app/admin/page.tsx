@@ -4,17 +4,20 @@ import AdminPanel from "@/components/AdminPanel";
 import { requireAdmin } from "@/lib/auth";
 
 async function AdminGate() {
-  await requireAdmin(); // non-admins are redirected to "/"
+  await requireAdmin();
   return <AdminPanel />;
 }
 
 export default function AdminPage() {
   return (
-    <main className="p-4 sm:p-6 max-w-5xl mx-auto w-full">
+    <main className="mx-auto w-full max-w-5xl space-y-6 p-4 sm:p-6">
       <Suspense fallback={<p>Loading...</p>}>
         <Nav />
       </Suspense>
-      <h1 className="text-2xl font-bold mt-6">Admin Panel</h1>
+      <div>
+        <h1 className="text-3xl font-extrabold text-indigo-950">Admin Panel</h1>
+        <p className="mt-1 text-gray-500">Manage lab slots and all bookings.</p>
+      </div>
       <Suspense fallback={<p>Loading...</p>}>
         <AdminGate />
       </Suspense>

@@ -70,41 +70,65 @@ export default function MyBookings() {
     load();
   }
 
-  if (loading) return <p className="mt-6">Loading...</p>;
+  const input =
+    "rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm text-gray-900 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100";
+  const primary =
+    "rounded-lg bg-gradient-to-r from-indigo-600 to-violet-600 px-3 py-1.5 text-sm font-semibold text-white hover:opacity-90";
+  const ghost =
+    "rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50";
+
+  if (loading) return <p className="text-gray-500">Loading...</p>;
   if (bookings.length === 0)
     return (
-      <p className="mt-6 text-gray-500">
-        No bookings yet. Go to &quot;Book a Slot&quot; to make one.
-      </p>
+      <div className="rounded-2xl border-2 border-dashed border-indigo-200 bg-white/60 p-10 text-center text-gray-500">
+        <p className="text-3xl">🗓️</p>
+        <p className="mt-2 font-medium">No bookings yet</p>
+        <p className="text-sm">Go to &quot;Book a Slot&quot; to make your first one.</p>
+      </div>
     );
 
   return (
-    <section className="mt-6 space-y-3">
-      {msg && <p className="text-sm font-medium">{msg}</p>}
+    <section className="space-y-4">
+      {msg && (
+        <p className="rounded-xl bg-indigo-50 px-4 py-2 text-sm font-medium text-indigo-700 ring-1 ring-indigo-100">
+          {msg}
+        </p>
+      )}
       {bookings.map((b) => {
         const past = new Date(b.slot.endTime) < new Date();
         const isEditing = editing?.id === b.id;
         return (
           <div
             key={b.id}
-            className="bg-white border rounded-lg p-4 space-y-2 shadow-sm"
+            className="space-y-3 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5"
           >
-            <p className="font-semibold">{b.slot.lab}</p>
-            <p className="text-sm">
-              {fmt(b.slot.startTime)} → {fmt(b.slot.endTime)}
-            </p>
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <p className="font-bold text-gray-900">🔬 {b.slot.lab}</p>
+                <p className="text-sm text-gray-600">
+                  🕒 {fmt(b.slot.startTime)} → {fmt(b.slot.endTime)}
+                </p>
+              </div>
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                  past ? "bg-gray-100 text-gray-500" : "bg-green-100 text-green-700"
+                }`}
+              >
+                {past ? "Completed" : "Upcoming"}
+              </span>
+            </div>
             {b.purpose && (
-              <p className="text-sm text-gray-500">Purpose: {b.purpose}</p>
+              <p className="rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-600">
+                📝 {b.purpose}
+              </p>
             )}
 
-            {past ? (
-              <p className="text-sm text-gray-500">Completed</p>
-            ) : isEditing && editing?.mode === "slot" ? (
+            {past ? null : isEditing && editing?.mode === "slot" ? (
               <div className="flex flex-wrap gap-2">
                 <select
                   value={newSlot}
                   onChange={(e) => setNewSlot(e.target.value)}
-                  className="border rounded px-2 py-1 text-black bg-white"
+                  className={input}
                 >
                   <option value="">Choose a free slot</option>
                   {free.map((s) => (
@@ -113,15 +137,8 @@ export default function MyBookings() {
                     </option>
                   ))}
                 </select>
-                <button
-                  onClick={() => reschedule(b.id)}
-                  className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded"
-                >
-                  Save
-                </button>
-                <button onClick={close} className="border px-3 py-1 rounded">
-                  Close
-                </button>
+                <button onClick={() => reschedule(b.id)} className={primary}>Save</button>
+                <button onClick={close} className={ghost}>Close</button>
               </div>
             ) : isEditing && editing?.mode === "purpose" ? (
               <div className="flex flex-wrap gap-2">
@@ -129,24 +146,14 @@ export default function MyBookings() {
                   value={newPurpose}
                   onChange={(e) => setNewPurpose(e.target.value)}
                   placeholder="Purpose"
-                  className="border rounded px-2 py-1 text-black bg-white"
+                  className={input}
                 />
-                <button
-                  onClick={() => savePurpose(b.id)}
-                  className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded"
-                >
-                  Save
-                </button>
-                <button onClick={close} className="border px-3 py-1 rounded">
-                  Close
-                </button>
+                <button onClick={() => savePurpose(b.id)} className={primary}>Save</button>
+                <button onClick={close} className={ghost}>Close</button>
               </div>
             ) : (
               <div className="flex flex-wrap gap-2">
-                <button
-                  onClick={() => setEditing({ id: b.id, mode: "slot" })}
-                  className="border px-3 py-1 rounded hover:bg-gray-50"
-                >
+                <button onClick={() => setEditing({ id: b.id, mode: "slot" })} className={ghost}>
                   Reschedule
                 </button>
                 <button
@@ -154,13 +161,13 @@ export default function MyBookings() {
                     setNewPurpose(b.purpose ?? "");
                     setEditing({ id: b.id, mode: "purpose" });
                   }}
-                  className="border px-3 py-1 rounded hover:bg-gray-50"
+                  className={ghost}
                 >
                   Edit purpose
                 </button>
                 <button
                   onClick={() => cancel(b.id)}
-                  className="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded"
+                  className="rounded-lg bg-red-50 px-3 py-1.5 text-sm font-semibold text-red-600 ring-1 ring-red-100 hover:bg-red-100"
                 >
                   Cancel
                 </button>
