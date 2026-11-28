@@ -78,24 +78,49 @@ export default function MyBookings() {
     "rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50";
 
   if (loading) return <p className="text-gray-500">Loading...</p>;
-  if (bookings.length === 0)
-    return (
-      <div className="rounded-2xl border-2 border-dashed border-indigo-200 bg-white/60 p-10 text-center text-gray-500">
-        <p className="text-3xl">🗓️</p>
-        <p className="mt-2 font-medium">No bookings yet</p>
-        <p className="text-sm">Go to &quot;Book a Slot&quot; to make your first one.</p>
-      </div>
-    );
+
+  const now = new Date();
+  const completed = bookings.filter((b) => new Date(b.slot.endTime) < now).length;
+  const upcoming = bookings.length - completed;
+
+  const stats = [
+    { label: "Upcoming", value: upcoming, color: "text-green-600" },
+    { label: "Completed", value: completed, color: "text-gray-500" },
+    { label: "Total", value: bookings.length, color: "text-indigo-600" },
+  ];
 
   return (
     <section className="space-y-4">
+      <div className="grid grid-cols-3 gap-3">
+        {stats.map((s) => (
+          <div
+            key={s.label}
+            className="rounded-2xl bg-white p-4 text-center shadow-sm ring-1 ring-black/5"
+          >
+            <p className={`text-3xl font-extrabold ${s.color}`}>{s.value}</p>
+            <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
+              {s.label}
+            </p>
+          </div>
+        ))}
+      </div>
+
       {msg && (
         <p className="rounded-xl bg-indigo-50 px-4 py-2 text-sm font-medium text-indigo-700 ring-1 ring-indigo-100">
           {msg}
         </p>
       )}
+
+      {bookings.length === 0 && (
+        <div className="rounded-2xl border-2 border-dashed border-indigo-200 bg-white/60 p-10 text-center text-gray-500">
+          <p className="text-3xl">🗓️</p>
+          <p className="mt-2 font-medium">No bookings yet</p>
+          <p className="text-sm">Go to &quot;Book a Slot&quot; to make your first one.</p>
+        </div>
+      )}
+
       {bookings.map((b) => {
-        const past = new Date(b.slot.endTime) < new Date();
+        const past = new Date(b.slot.endTime) < now;
         const isEditing = editing?.id === b.id;
         return (
           <div
@@ -144,6 +169,7 @@ export default function MyBookings() {
               <div className="flex flex-wrap gap-2">
                 <input
                   value={newPurpose}
+                  maxLength={200}
                   onChange={(e) => setNewPurpose(e.target.value)}
                   placeholder="Purpose"
                   className={input}

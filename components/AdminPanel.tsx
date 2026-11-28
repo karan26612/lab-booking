@@ -51,7 +51,7 @@ export default function AdminPanel() {
 
   async function addSlot(e: React.FormEvent) {
     e.preventDefault();
-    if (!form.lab || !form.start || !form.end) return setMsg("Fill all fields");
+    if (!form.lab.trim() || !form.start || !form.end) return setMsg("Fill all fields");
     const start = new Date(form.start);
     const end = new Date(form.end);
     if (isNaN(start.getTime()) || isNaN(end.getTime())) return setMsg("Invalid date");
@@ -59,7 +59,7 @@ export default function AdminPanel() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        lab: form.lab,
+        lab: form.lab.trim(),
         startTime: start.toISOString(),
         endTime: end.toISOString(),
       }),
@@ -79,13 +79,13 @@ export default function AdminPanel() {
   async function saveEdit(id: number) {
     const start = new Date(edit.start);
     const end = new Date(edit.end);
-    if (!edit.lab || isNaN(start.getTime()) || isNaN(end.getTime()))
+    if (!edit.lab.trim() || isNaN(start.getTime()) || isNaN(end.getTime()))
       return setMsg("Fill all fields with valid dates");
     const res = await fetch(`/api/slots/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        lab: edit.lab,
+        lab: edit.lab.trim(),
         startTime: start.toISOString(),
         endTime: end.toISOString(),
       }),
@@ -96,9 +96,17 @@ export default function AdminPanel() {
     load();
   }
 
-  async function delSlot(id: number) {
-    if (!confirm("Delete this slot (and its booking)?")) return;
-    await fetch(`/api/slots/${id}`, { method: "DELETE" });
+  async function delSlot(s: Slot) {
+    const b = bookings.find(
+      (x) =>
+        x.slot.lab === s.lab &&
+        new Date(x.slot.startTime).getTime() === new Date(s.startTime).getTime()
+    );
+    const question = b
+      ? `This slot is booked by ${b.user.name} (${b.user.email}). Deleting it will also cancel that booking. Delete anyway?`
+      : "Delete this slot?";
+    if (!confirm(question)) return;
+    await fetch(`/api/slots/${s.id}`, { method: "DELETE" });
     setMsg("Slot deleted");
     load();
   }
@@ -116,8 +124,30 @@ export default function AdminPanel() {
   const row =
     "flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white p-3 shadow-sm ring-1 ring-black/5";
 
+  const bookedCount = slots.filter((s) => s.booked).length;
+  const stats = [
+    { label: "Total slots", value: slots.length, color: "text-indigo-600" },
+    { label: "Booked", value: bookedCount, color: "text-red-500" },
+    { label: "Free", value: slots.length - bookedCount, color: "text-emerald-600" },
+    { label: "Bookings", value: bookings.length, color: "text-violet-600" },
+  ];
+
   return (
     <div className="space-y-8">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {stats.map((s) => (
+          <div
+            key={s.label}
+            className="rounded-2xl bg-white p-4 text-center shadow-sm ring-1 ring-black/5"
+          >
+            <p className={`text-3xl font-extrabold ${s.color}`}>{s.value}</p>
+            <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
+              {s.label}
+            </p>
+          </div>
+        ))}
+      </div>
+
       <form onSubmit={addSlot} className={`${card} space-y-3`}>
         <h2 className="font-bold text-gray-900">➕ Add a slot</h2>
         <div className="flex flex-wrap gap-3">
@@ -214,7 +244,7 @@ export default function AdminPanel() {
                     Edit
                   </button>
                   <button
-                    onClick={() => delSlot(s.id)}
+                    onClick={() => delSlot(s)}
                     className="rounded-lg bg-red-50 px-3 py-1 text-sm font-medium text-red-600 hover:bg-red-100"
                   >
                     Delete
