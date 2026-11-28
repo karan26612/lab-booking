@@ -4,7 +4,7 @@ import MyBookings from "@/components/MyBookings";
 
 export default function Dashboard() {
   return (
-    <main className="p-6 max-w-4xl mx-auto">
+    <main className="p-4 sm:p-6 max-w-5xl mx-auto w-full">
       <Suspense fallback={<p>Loading...</p>}>
         <Nav />
       </Suspense>

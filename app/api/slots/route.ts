@@ -43,6 +43,16 @@ export async function POST(req: Request) {
   if (!lab || isNaN(start.getTime()) || isNaN(end.getTime()) || end <= start)
     return NextResponse.json({ error: "Invalid lab or times" }, { status: 400 });
 
+  // Block overlapping slots in the same lab
+  const overlap = await prisma.slot.findFirst({
+    where: { lab, startTime: { lt: end }, endTime: { gt: start } },
+  });
+  if (overlap)
+    return NextResponse.json(
+      { error: "This overlaps an existing slot in the same lab" },
+      { status: 409 }
+    );
+
   try {
     const slot = await prisma.slot.create({ data: { lab, startTime: start, endTime: end } });
     return NextResponse.json(slot);
