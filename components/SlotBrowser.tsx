@@ -55,6 +55,11 @@ export default function SlotBrowser() {
   useEffect(() => {
     load();
   }, [load]);
+  useEffect(() => {
+  if (!msg) return;
+  const timer = setTimeout(() => setMsg(null), 4000);
+  return () => clearTimeout(timer);
+}, [msg]);
 
   async function book(slotId: number) {
     setMsg(null);
@@ -80,7 +85,10 @@ export default function SlotBrowser() {
         <input
           type="date"
           value={date}
-          onChange={(e) => setDate(e.target.value)}
+          onChange={(e) => {
+            setDate(e.target.value);
+            setMsg(null);
+            }}
           className={input}
         />
         <input
@@ -92,7 +100,7 @@ export default function SlotBrowser() {
         />
       </div>
 
-      {msg && (
+      {msg && slots.length > 0 &&(
         <p
           className={`rounded-xl px-4 py-2 text-sm font-medium ring-1 ${
             msg.ok
