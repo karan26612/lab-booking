@@ -23,84 +23,74 @@ export default function LoginPage() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(data.error || "Something went wrong");
+        setLoading(false);
         return;
       }
-      router.push("/");
-      router.refresh();
+      router.replace("/");
     } catch {
       setError("Network error. Please try again.");
-    } finally {
       setLoading(false);
     }
   }
 
+  const label = "mb-1 block text-sm font-medium text-gray-700";
   const input =
-    "w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-gray-900 placeholder-gray-400 outline-none transition focus:border-indigo-500 focus:bg-white focus:ring-4 focus:ring-indigo-100";
+    "w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-gray-900 placeholder-gray-400 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100";
 
   return (
-    <main className="min-h-screen grid md:grid-cols-2">
-      {/* Brand panel */}
-      <section className="hidden md:flex flex-col justify-center bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 p-12 text-white">
-        <p className="text-xl font-bold tracking-wide">LabSlot</p>
-        <h2 className="mt-10 text-4xl font-extrabold leading-tight">
-          Book your lab time,
-          <br />
-          without the back-and-forth.
-        </h2>
-        <p className="mt-4 max-w-md text-indigo-100">
-          See live availability, reserve a slot in seconds, and manage your
-          bookings from one place.
-        </p>
-        <ul className="mt-8 space-y-3 text-indigo-50">
-          <li>✅ Real-time slot availability</li>
-          <li>✅ Instant double-booking protection</li>
-          <li>✅ Reschedule or cancel anytime</li>
-        </ul>
-      </section>
+    <main className="flex min-h-screen items-center justify-center bg-gray-50 p-4">
+      <div className="w-full max-w-sm">
+        <div className="mb-6 text-center">
+          <h1 className="text-2xl font-bold text-gray-900">Lab Slot Booking</h1>
+          <p className="mt-1 text-sm text-gray-500">
+            {mode === "login"
+              ? "Sign in to book and manage lab slots"
+              : "Create an account to book lab slots"}
+          </p>
+        </div>
 
-      {/* Form panel */}
-      <section className="flex items-center justify-center p-6">
         <form
           onSubmit={submit}
-          className="w-full max-w-md space-y-5 rounded-3xl bg-white p-8 shadow-xl ring-1 ring-black/5"
+          className="space-y-4 rounded-xl border border-gray-200 bg-white p-6 shadow-sm"
         >
-          <div className="text-center">
-            <p className="mb-2 text-lg font-bold text-indigo-600 md:hidden">LabSlot</p>
-            <h1 className="text-2xl font-bold text-gray-900">
-              {mode === "login" ? "Welcome back" : "Create your account"}
-            </h1>
-            <p className="mt-1 text-sm text-gray-500">
-              {mode === "login"
-                ? "Log in to book and manage lab slots."
-                : "Register to start booking lab slots."}
-            </p>
-          </div>
-
           {mode === "register" && (
+            <div>
+              <label className={label}>Full name</label>
+              <input
+                className={input}
+                placeholder="Your name"
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+              />
+            </div>
+          )}
+
+          <div>
+            <label className={label}>Email</label>
             <input
               className={input}
-              placeholder="Full name"
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              type="email"
+              placeholder="you@example.com"
+              autoComplete="email"
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
             />
-          )}
-          <input
-            className={input}
-            type="email"
-            placeholder="Email address"
-            value={form.email}
-            onChange={(e) => setForm({ ...form, email: e.target.value })}
-          />
-          <input
-            className={input}
-            type="password"
-            placeholder="Password (min 6 characters)"
-            value={form.password}
-            onChange={(e) => setForm({ ...form, password: e.target.value })}
-          />
+          </div>
+
+          <div>
+            <label className={label}>Password</label>
+            <input
+              className={input}
+              type="password"
+             placeholder={mode === "login" ? "Enter your password" : "Minimum 6 characters"}
+              autoComplete={mode === "login" ? "current-password" : "new-password"}
+              value={form.password}
+              onChange={(e) => setForm({ ...form, password: e.target.value })}
+            />
+          </div>
 
           {error && (
-            <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-600 ring-1 ring-red-100">
+            <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
               {error}
             </p>
           )}
@@ -108,26 +98,30 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 py-3 font-semibold text-white shadow-lg shadow-indigo-200 transition hover:opacity-90 disabled:opacity-50"
+            className="w-full rounded-lg bg-blue-600 py-2.5 font-medium text-white transition hover:bg-blue-700 disabled:opacity-60"
           >
-            {loading ? "Please wait..." : mode === "login" ? "Log in" : "Create account"}
+            {loading
+              ? "Please wait..."
+              : mode === "login"
+              ? "Sign in"
+              : "Create account"}
           </button>
-
-          <p className="text-center text-sm text-gray-600">
-            {mode === "login" ? "New here? " : "Already registered? "}
-            <button
-              type="button"
-              className="font-semibold text-indigo-600 hover:underline"
-              onClick={() => {
-                setMode(mode === "login" ? "register" : "login");
-                setError("");
-              }}
-            >
-              {mode === "login" ? "Create an account" : "Log in"}
-            </button>
-          </p>
         </form>
-      </section>
+
+        <p className="mt-4 text-center text-sm text-gray-600">
+          {mode === "login" ? "Don't have an account? " : "Already have an account? "}
+          <button
+            type="button"
+            className="font-medium text-blue-600 hover:underline"
+            onClick={() => {
+              setMode(mode === "login" ? "register" : "login");
+              setError("");
+            }}
+          >
+            {mode === "login" ? "Register" : "Sign in"}
+          </button>
+        </p>
+      </div>
     </main>
   );
 }
