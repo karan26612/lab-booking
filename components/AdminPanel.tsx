@@ -1,13 +1,7 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-type Slot = {
-  id: number;
-  lab: string;
-  startTime: string;
-  endTime: string;
-  booked: boolean;
-};
+type Slot = { id: number; lab: string; startTime: string; endTime: string; booked: boolean };
 type Booking = {
   id: number;
   slot: { lab: string; startTime: string };
@@ -21,18 +15,22 @@ const fmt = (d: string) =>
 const toInput = (d: string) => {
   const x = new Date(d);
   const p = (n: number) => String(n).padStart(2, "0");
-  return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}T${p(
-    x.getHours()
-  )}:${p(x.getMinutes())}`;
+  return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}T${p(x.getHours())}:${p(x.getMinutes())}`;
 };
 
 export default function AdminPanel() {
   const [slots, setSlots] = useState<Slot[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
-  const [form, setForm] = useState({ lab: "", start: "", end: "" });
   const [editId, setEditId] = useState<number | null>(null);
-  const [edit, setEdit] = useState({ lab: "", start: "", end: "" });
   const [msg, setMsg] = useState("");
+
+  // Uncontrolled inputs: no re-render while picking date/time
+  const labRef = useRef<HTMLInputElement>(null);
+  const startRef = useRef<HTMLInputElement>(null);
+  const endRef = useRef<HTMLInputElement>(null);
+  const eLabRef = useRef<HTMLInputElement>(null);
+  const eStartRef = useRef<HTMLInputElement>(null);
+  const eEndRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
     const from = new Date(2000, 0, 1).toISOString();
@@ -51,44 +49,37 @@ export default function AdminPanel() {
 
   async function addSlot(e: React.FormEvent) {
     e.preventDefault();
-    if (!form.lab.trim() || !form.start || !form.end) return setMsg("Fill all fields");
-    const start = new Date(form.start);
-    const end = new Date(form.end);
+    const lab = labRef.current?.value.trim() ?? "";
+    const startV = startRef.current?.value ?? "";
+    const endV = endRef.current?.value ?? "";
+    if (!lab || !startV || !endV) return setMsg("Fill all fields");
+    const start = new Date(startV);
+    const end = new Date(endV);
     if (isNaN(start.getTime()) || isNaN(end.getTime())) return setMsg("Invalid date");
     const res = await fetch("/api/slots", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        lab: form.lab.trim(),
-        startTime: start.toISOString(),
-        endTime: end.toISOString(),
-      }),
+      body: JSON.stringify({ lab, startTime: start.toISOString(), endTime: end.toISOString() }),
     });
     const data = await res.json().catch(() => ({}));
     setMsg(res.ok ? "Slot added" : data.error || "Failed");
-    if (res.ok) setForm({ ...form, start: "", end: "" });
+    if (res.ok) {
+      if (startRef.current) startRef.current.value = "";
+      if (endRef.current) endRef.current.value = "";
+    }
     load();
   }
 
-  function startEdit(s: Slot) {
-    setEditId(s.id);
-    setEdit({ lab: s.lab, start: toInput(s.startTime), end: toInput(s.endTime) });
-    setMsg("");
-  }
-
   async function saveEdit(id: number) {
-    const start = new Date(edit.start);
-    const end = new Date(edit.end);
-    if (!edit.lab.trim() || isNaN(start.getTime()) || isNaN(end.getTime()))
+    const lab = eLabRef.current?.value.trim() ?? "";
+    const start = new Date(eStartRef.current?.value ?? "");
+    const end = new Date(eEndRef.current?.value ?? "");
+    if (!lab || isNaN(start.getTime()) || isNaN(end.getTime()))
       return setMsg("Fill all fields with valid dates");
     const res = await fetch(`/api/slots/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        lab: edit.lab.trim(),
-        startTime: start.toISOString(),
-        endTime: end.toISOString(),
-      }),
+      body: JSON.stringify({ lab, startTime: start.toISOString(), endTime: end.toISOString() }),
     });
     const data = await res.json().catch(() => ({}));
     setMsg(res.ok ? "Slot updated" : data.error || "Failed");
@@ -97,20 +88,20 @@ export default function AdminPanel() {
   }
 
   async function delSlot(s: Slot) {
-  const b = bookings.find(
-    (x) =>
-      x.slot.lab === s.lab &&
-      new Date(x.slot.startTime).getTime() === new Date(s.startTime).getTime()
-  );
-  const question = b
-    ? `This slot is booked by ${b.user.name} (${b.user.email}). Deleting it will also cancel that booking. Delete anyway?`
-    : "Delete this slot?";
-  if (!confirm(question)) return;
-  const res = await fetch(`/api/slots/${s.id}`, { method: "DELETE" });
-  const data = await res.json().catch(() => ({}));
-  setMsg(res.ok ? "Slot deleted" : data.error || "Delete failed");
-  load();
-}
+    const b = bookings.find(
+      (x) =>
+        x.slot.lab === s.lab &&
+        new Date(x.slot.startTime).getTime() === new Date(s.startTime).getTime()
+    );
+    const question = b
+      ? `This slot is booked by ${b.user.name} (${b.user.email}). Deleting it will also cancel that booking. Delete anyway?`
+      : "Delete this slot?";
+    if (!confirm(question)) return;
+    const res = await fetch(`/api/slots/${s.id}`, { method: "DELETE" });
+    const data = await res.json().catch(() => ({}));
+    setMsg(res.ok ? "Slot deleted" : data.error || "Delete failed");
+    load();
+  }
 
   async function cancelBooking(id: number) {
     if (!confirm("Cancel this booking?")) return;
@@ -137,14 +128,9 @@ export default function AdminPanel() {
     <div className="space-y-8">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {stats.map((s) => (
-          <div
-            key={s.label}
-            className="rounded-2xl bg-white p-4 text-center shadow-sm ring-1 ring-black/5"
-          >
+          <div key={s.label} className="rounded-2xl bg-white p-4 text-center shadow-sm ring-1 ring-black/5">
             <p className={`text-3xl font-extrabold ${s.color}`}>{s.value}</p>
-            <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
-              {s.label}
-            </p>
+            <p className="text-xs font-medium uppercase tracking-wide text-gray-500">{s.label}</p>
           </div>
         ))}
       </div>
@@ -152,24 +138,9 @@ export default function AdminPanel() {
       <form onSubmit={addSlot} className={`${card} space-y-3`}>
         <h2 className="font-bold text-gray-900">➕ Add a slot</h2>
         <div className="flex flex-wrap gap-3">
-          <input
-            className={inp}
-            placeholder="Lab name"
-            value={form.lab}
-            onChange={(e) => setForm({ ...form, lab: e.target.value })}
-          />
-          <input
-            className={inp}
-            type="datetime-local"
-            value={form.start}
-            onChange={(e) => setForm({ ...form, start: e.target.value })}
-          />
-          <input
-            className={inp}
-            type="datetime-local"
-            value={form.end}
-            onChange={(e) => setForm({ ...form, end: e.target.value })}
-          />
+          <input ref={labRef} className={inp} placeholder="Lab name" defaultValue="" />
+          <input ref={startRef} className={inp} type="datetime-local" defaultValue="" />
+          <input ref={endRef} className={inp} type="datetime-local" defaultValue="" />
           <button className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-2 text-sm font-semibold text-white hover:opacity-90">
             Add slot
           </button>
@@ -192,23 +163,9 @@ export default function AdminPanel() {
             editId === s.id ? (
               <div key={s.id} className={row}>
                 <div className="flex flex-wrap gap-2">
-                  <input
-                    className={inp}
-                    value={edit.lab}
-                    onChange={(e) => setEdit({ ...edit, lab: e.target.value })}
-                  />
-                  <input
-                    className={inp}
-                    type="datetime-local"
-                    value={edit.start}
-                    onChange={(e) => setEdit({ ...edit, start: e.target.value })}
-                  />
-                  <input
-                    className={inp}
-                    type="datetime-local"
-                    value={edit.end}
-                    onChange={(e) => setEdit({ ...edit, end: e.target.value })}
-                  />
+                  <input ref={eLabRef} className={inp} defaultValue={s.lab} />
+                  <input ref={eStartRef} className={inp} type="datetime-local" defaultValue={toInput(s.startTime)} />
+                  <input ref={eEndRef} className={inp} type="datetime-local" defaultValue={toInput(s.endTime)} />
                 </div>
                 <span className="flex gap-2">
                   <button
@@ -239,7 +196,10 @@ export default function AdminPanel() {
                 </span>
                 <span className="flex gap-2">
                   <button
-                    onClick={() => startEdit(s)}
+                    onClick={() => {
+                      setEditId(s.id);
+                      setMsg("");
+                    }}
                     className="rounded-lg bg-indigo-50 px-3 py-1 text-sm font-medium text-indigo-700 hover:bg-indigo-100"
                   >
                     Edit
@@ -266,8 +226,8 @@ export default function AdminPanel() {
           {bookings.map((b) => (
             <div key={b.id} className={row}>
               <span className="text-sm text-gray-700">
-                <b>{b.slot.lab}</b> · {fmt(b.slot.startTime)} · {b.user.name} (
-                {b.user.email}){b.purpose ? ` · ${b.purpose}` : ""}
+                <b>{b.slot.lab}</b> · {fmt(b.slot.startTime)} · {b.user.name} ({b.user.email})
+                {b.purpose ? ` · ${b.purpose}` : ""}
               </span>
               <button
                 onClick={() => cancelBooking(b.id)}

@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type Slot = {
   id: number;
@@ -25,41 +25,44 @@ export default function SlotBrowser() {
   const [slots, setSlots] = useState<Slot[]>([]);
   const [purpose, setPurpose] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [firstLoad, setFirstLoad] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const reqId = useRef(0);
 
-  const load = useCallback(async () => {
-    if (!date) {
+  const load = useCallback(async (d: string) => {
+    const start = new Date(`${d}T00:00:00`);
+    const end = new Date(`${d}T23:59:59.999`);
+    if (!d || isNaN(start.getTime()) || isNaN(end.getTime())) {
       setSlots([]);
-      setLoading(false);
+      setFirstLoad(false);
       return;
     }
-    const start = new Date(`${date}T00:00:00`);
-    const end = new Date(`${date}T23:59:59.999`);
-    if (isNaN(start.getTime()) || isNaN(end.getTime())) {
-      setSlots([]);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
+    const id = ++reqId.current;
+    setBusy(true);
     try {
       const res = await fetch(
         `/api/slots?from=${encodeURIComponent(start.toISOString())}&to=${encodeURIComponent(end.toISOString())}`
       );
-      setSlots(res.ok ? await res.json() : []);
+      const data = res.ok ? await res.json() : [];
+      if (id === reqId.current) setSlots(data); // ignore stale responses
     } catch {
-      setSlots([]);
+      if (id === reqId.current) setSlots([]);
     }
-    setLoading(false);
-  }, [date]);
+    if (id === reqId.current) {
+      setBusy(false);
+      setFirstLoad(false);
+    }
+  }, []);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    load(date);
+  }, [date, load]);
+
   useEffect(() => {
-  if (!msg) return;
-  const timer = setTimeout(() => setMsg(null), 4000);
-  return () => clearTimeout(timer);
-}, [msg]);
+    if (!msg) return;
+    const timer = setTimeout(() => setMsg(null), 4000);
+    return () => clearTimeout(timer);
+  }, [msg]);
 
   async function book(slotId: number) {
     setMsg(null);
@@ -69,11 +72,8 @@ export default function SlotBrowser() {
       body: JSON.stringify({ slotId, purpose }),
     });
     const data = await res.json().catch(() => ({}));
-    setMsg({
-      ok: res.ok,
-      text: res.ok ? "Booked successfully!" : data.error || "Failed",
-    });
-    load();
+    setMsg({ ok: res.ok, text: res.ok ? "Booked successfully!" : data.error || "Failed" });
+    load(date);
   }
 
   const input =
@@ -86,9 +86,11 @@ export default function SlotBrowser() {
           type="date"
           value={date}
           onChange={(e) => {
-            setDate(e.target.value);
-            setMsg(null);
-            }}
+            if (e.target.value) {
+              setDate(e.target.value);
+              setMsg(null);
+            }
+          }}
           className={input}
         />
         <input
@@ -100,7 +102,7 @@ export default function SlotBrowser() {
         />
       </div>
 
-      {msg && slots.length > 0 &&(
+      {msg && (
         <p
           className={`rounded-xl px-4 py-2 text-sm font-medium ring-1 ${
             msg.ok
@@ -112,45 +114,39 @@ export default function SlotBrowser() {
         </p>
       )}
 
-      {!date ? (
-        <p className="text-gray-500">Pick a date to see slots.</p>
-      ) : loading ? (
+      {firstLoad ? (
         <p className="text-gray-500">Loading slots...</p>
-      ) : slots.length === 0 ? (
+      ) : slots.length === 0 && !busy ? (
         <div className="rounded-2xl border-2 border-dashed border-indigo-200 bg-white/60 p-10 text-center text-gray-500">
           <p className="text-3xl">📭</p>
           <p className="mt-2 font-medium">No slots on this date</p>
           <p className="text-sm">Try another date or ask the admin to add slots.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div
+          className={`grid grid-cols-1 gap-4 transition-opacity sm:grid-cols-2 lg:grid-cols-3 ${
+            busy ? "opacity-60" : ""
+          }`}
+        >
           {slots.map((s) => {
             const started = new Date(s.startTime) <= new Date();
             return (
               <div
                 key={s.id}
-                className={`space-y-3 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5 transition hover:-translate-y-0.5 hover:shadow-md ${
+                className={`space-y-3 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5 ${
                   started && !s.mine ? "opacity-60" : ""
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <p className="font-bold text-gray-900">🔬 {s.lab}</p>
                   {s.mine ? (
-                    <span className="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-700">
-                      Yours
-                    </span>
+                    <span className="rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-700">Yours</span>
                   ) : s.booked ? (
-                    <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-600">
-                      Booked
-                    </span>
+                    <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-600">Booked</span>
                   ) : started ? (
-                    <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-500">
-                      Closed
-                    </span>
+                    <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-500">Closed</span>
                   ) : (
-                    <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
-                      Available
-                    </span>
+                    <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">Available</span>
                   )}
                 </div>
                 <p className="text-sm text-gray-600">
@@ -159,7 +155,7 @@ export default function SlotBrowser() {
                 {!s.booked && !s.mine && !started && (
                   <button
                     onClick={() => book(s.id)}
-                    className="w-full rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 py-2 text-sm font-semibold text-white shadow shadow-indigo-200 transition hover:opacity-90"
+                    className="w-full rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 py-2 text-sm font-semibold text-white hover:opacity-90"
                   >
                     Book this slot
                   </button>
